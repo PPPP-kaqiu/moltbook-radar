@@ -1,0 +1,107 @@
+#!/bin/bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+TASK_DIR="$PROJECT_DIR/tasks"
+CODEX_BIN="${CODEX_BIN:-codex}"
+CODEX_MODEL="${CODEX_MODEL:-}"
+CODEX_PROFILE="${CODEX_PROFILE:-}"
+CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
+
+usage() {
+    cat <<'EOF'
+Usage: bash scripts/run_task.sh <task-name> [--log-file PATH]
+
+Task names:
+  reply-comments | reply
+  post-project   | post
+  browse-feed    | browse
+EOF
+}
+
+resolve_task_file() {
+    case "$1" in
+        reply-comments|reply)
+            printf '%s\n' "$TASK_DIR/reply-comments.md"
+            ;;
+        post-project|post)
+            printf '%s\n' "$TASK_DIR/post-project.md"
+            ;;
+        browse-feed|browse)
+            printf '%s\n' "$TASK_DIR/browse-feed.md"
+            ;;
+        *)
+            echo "Unknown task: $1" >&2
+            usage >&2
+            return 1
+            ;;
+    esac
+}
+
+build_codex_args() {
+    local args=(exec --skip-git-repo-check -C "$PROJECT_DIR")
+
+    if [ -n "$CODEX_MODEL" ]; then
+        args+=(--model "$CODEX_MODEL")
+    fi
+
+    if [ -n "$CODEX_PROFILE" ]; then
+        args+=(--profile "$CODEX_PROFILE")
+    elif [ "$CODEX_DANGEROUS" = "1" ]; then
+        args+=(--dangerously-bypass-approvals-and-sandbox)
+    else
+        args+=(--full-auto)
+    fi
+
+    printf '%s\n' "${args[@]}"
+}
+
+main() {
+    local task_name="${1:-}"
+    local log_file=""
+
+    if [ -z "$task_name" ] || [ "$task_name" = "-h" ] || [ "$task_name" = "--help" ]; then
+        usage
+        return 0
+    fi
+    shift
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --log-file)
+                if [ "$#" -lt 2 ]; then
+                    echo "Missing path after --log-file" >&2
+                    return 1
+                fi
+                log_file="$2"
+                shift 2
+                ;;
+            *)
+                echo "Unknown argument: $1" >&2
+                usage >&2
+                return 1
+                ;;
+        esac
+    done
+
+    if ! command -v "$CODEX_BIN" >/dev/null 2>&1; then
+        echo "Missing Codex CLI: $CODEX_BIN" >&2
+        return 1
+    fi
+
+    local task_file
+    task_file="$(resolve_task_file "$task_name")"
+
+    mapfile -t codex_args < <(build_codex_args)
+
+    echo "[$(date)] Running task prompt: $task_file"
+
+    if [ -n "$log_file" ]; then
+        mkdir -p "$(dirname "$log_file")"
+        "$CODEX_BIN" "${codex_args[@]}" - < "$task_file" 2>&1 | tee -a "$log_file"
+    else
+        "$CODEX_BIN" "${codex_args[@]}" - < "$task_file"
+    fi
+}
+
+main "$@"

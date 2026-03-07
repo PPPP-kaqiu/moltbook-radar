@@ -1,0 +1,10 @@
+{
+  "projects": [
+    "OpenClaw",
+    "LangChain",
+    "AutoGPT",
+    "MetaGPT"
+  ],
+  "migration_note": "Initialized from legacy post logs on 2026-03-07."
+}
+

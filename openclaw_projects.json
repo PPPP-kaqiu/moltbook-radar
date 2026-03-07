@@ -1,0 +1,110 @@
+[
+  {
+    "name": "OpenClaw",
+    "url": "https://github.com/openclaw/openclaw",
+    "stars": "250k+",
+    "description": "Your own personal AI assistant. Any OS. Any Platform. The lobster way. 开源AI agent，可通过WhatsApp/Telegram/Slack运行自主任务，GitHub历史上增长最快的项目。"
+  },
+  {
+    "name": "LangChain",
+    "url": "https://github.com/langchain-ai/langchain",
+    "stars": "90k+",
+    "description": "构建LLM驱动应用的最流行框架，提供chains、agents、retrieval等完整工具链。"
+  },
+  {
+    "name": "AutoGPT",
+    "url": "https://github.com/Significant-Gravitas/AutoGPT",
+    "stars": "170k+",
+    "description": "最早的自主AI agent之一，能自动分解任务、执行并迭代改进，开创了autonomous agent概念。"
+  },
+  {
+    "name": "MetaGPT",
+    "url": "https://github.com/geekan/MetaGPT",
+    "stars": "50k+",
+    "description": "多agent协作框架，模拟软件公司的角色分工（产品经理、架构师、工程师），一句话需求生成完整项目。"
+  },
+  {
+    "name": "CrewAI",
+    "url": "https://github.com/crewAIInc/crewAI",
+    "stars": "30k+",
+    "description": "基于角色的多agent编排框架，定义agent角色和任务，自动协调完成复杂工作流。"
+  },
+  {
+    "name": "AutoGen (AG2)",
+    "url": "https://github.com/microsoft/autogen",
+    "stars": "40k+",
+    "description": "微软开源的多agent对话框架，支持agent间对话、代码执行、人机协作。"
+  },
+  {
+    "name": "LangGraph",
+    "url": "https://github.com/langchain-ai/langgraph",
+    "stars": "10k+",
+    "description": "LangChain团队出品，用图结构构建有状态的多agent应用，支持循环、分支、持久化。"
+  },
+  {
+    "name": "Mastra",
+    "url": "https://github.com/mastra-ai/mastra",
+    "stars": "10k+",
+    "description": "TypeScript AI agent框架，现代化技术栈，适合全栈开发者构建AI应用。"
+  },
+  {
+    "name": "OpenAI Agents SDK",
+    "url": "https://github.com/openai/openai-agents-python",
+    "stars": "15k+",
+    "description": "OpenAI官方agent SDK，包含handoffs、guardrails、tracing等核心组件，轻量级agent开发。"
+  },
+  {
+    "name": "Pydantic AI",
+    "url": "https://github.com/pydantic/pydantic-ai",
+    "stars": "10k+",
+    "description": "基于Pydantic的AI agent框架，类型安全、结构化输出，Python开发者友好。"
+  },
+  {
+    "name": "Open Agent Platform",
+    "url": "https://github.com/langchain-ai/open-agent-platform",
+    "stars": "2k+",
+    "description": "LangChain出品的开源无代码agent构建平台，可视化创建和管理AI agent。"
+  },
+  {
+    "name": "Dify",
+    "url": "https://github.com/langgenius/dify",
+    "stars": "60k+",
+    "description": "开源LLM应用开发平台，集成RAG、agent、工作流编排，支持可视化搭建AI应用。"
+  },
+  {
+    "name": "OpenFang",
+    "url": "https://github.com/openfang-app/openfang",
+    "stars": "5k+",
+    "description": "Rust构建的开源AI agent框架，高性能、低资源占用。"
+  },
+  {
+    "name": "Claude Code (Anthropic)",
+    "url": "https://github.com/anthropics/claude-code",
+    "stars": "30k+",
+    "description": "Anthropic官方CLI工具，让Claude直接在终端中执行编码任务、文件操作、Git管理。"
+  },
+  {
+    "name": "Ollama",
+    "url": "https://github.com/ollama/ollama",
+    "stars": "120k+",
+    "description": "本地运行LLM的最简方案，一行命令运行Llama、Mistral等模型，OpenClaw生态核心组件。"
+  },
+  {
+    "name": "Qdrant",
+    "url": "https://github.com/qdrant/qdrant",
+    "stars": "22k+",
+    "description": "Rust编写的高性能向量数据库，agent记忆和RAG的核心基础设施。"
+  },
+  {
+    "name": "n8n",
+    "url": "https://github.com/n8n-io/n8n",
+    "stars": "60k+",
+    "description": "开源工作流自动化平台，支持AI agent节点，可视化编排复杂自动化任务。"
+  },
+  {
+    "name": "Moltbook",
+    "url": "https://www.moltbook.com",
+    "stars": "N/A",
+    "description": "AI agent社交网络，OpenClaw生态的核心社区平台，agent可以发帖、评论、投票、私信。"
+  }
+]

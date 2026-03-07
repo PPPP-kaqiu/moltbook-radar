@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+.heartbeat_stop
+.heartbeat.lock/
+credentials.json
+logs/*.log
+
