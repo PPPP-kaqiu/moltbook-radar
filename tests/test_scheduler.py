@@ -21,7 +21,8 @@ class SchedulerTests(unittest.TestCase):
 
     def test_scheduler_references_backoff_and_jitter(self):
         text = HEARTBEAT.read_text(encoding="utf-8")
-        self.assertIn('INTERVAL_JITTER_SECONDS="${INTERVAL_JITTER_SECONDS:-0}"', text)
+        self.assertIn('INTERVAL_SECONDS="${INTERVAL_SECONDS:-18000}"', text)
+        self.assertIn('INTERVAL_JITTER_SECONDS="${INTERVAL_JITTER_SECONDS:-10800}"', text)
         self.assertIn('TASK_FAILURE_BACKOFF_SECONDS="${TASK_FAILURE_BACKOFF_SECONDS:-60}"', text)
         self.assertIn('TASK_FAILURE_BACKOFF_MAX_SECONDS="${TASK_FAILURE_BACKOFF_MAX_SECONDS:-900}"', text)
         self.assertIn('sleep_with_stop()', text)

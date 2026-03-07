@@ -11,6 +11,7 @@ class PythonSourceTests(unittest.TestCase):
             ROOT / "scripts/update_last_run.py",
             ROOT / "scripts/update_state.py",
             ROOT / "scripts/task_result_lib.py",
+            ROOT / "scripts/render_task_prompt.py",
             ROOT / "scripts/write_task_result.py",
             ROOT / "scripts/apply_task_result.py",
             ROOT / "skills/moltbook-ops/scripts/moltbook_client.py",

@@ -8,6 +8,7 @@ CODEX_MODEL="${CODEX_MODEL:-}"
 CODEX_PROFILE="${CODEX_PROFILE:-}"
 CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
 DRY_RUN="${DRY_RUN:-0}"
+PROMPT_RENDER_SCRIPT="$PROJECT_DIR/scripts/render_task_prompt.py"
 APPLY_TASK_RESULT_SCRIPT="$PROJECT_DIR/scripts/apply_task_result.py"
 LAST_RUNS_STATE_FILE="${LAST_RUNS_STATE_FILE:-$PROJECT_DIR/state/last_runs.json}"
 REPLIED_COMMENTS_STATE_FILE="${REPLIED_COMMENTS_STATE_FILE:-$PROJECT_DIR/state/replied_comments.json}"
@@ -15,6 +16,8 @@ POSTED_PROJECTS_STATE_FILE="${POSTED_PROJECTS_STATE_FILE:-$PROJECT_DIR/state/pos
 ENGAGEMENT_STATE_FILE="${ENGAGEMENT_STATE_FILE:-$PROJECT_DIR/state/engagement.json}"
 TASK_RESULT_FILE="${TASK_RESULT_FILE:-}"
 TASK_RESULT_FILE_AUTO=0
+TASK_PROMPT_FILE=""
+TASK_PROMPT_FILE_AUTO=0
 
 usage() {
     cat <<'USAGE'
@@ -84,6 +87,9 @@ cleanup() {
     if [ "$TASK_RESULT_FILE_AUTO" = "1" ] && [ -n "$TASK_RESULT_FILE" ] && [ -f "$TASK_RESULT_FILE" ]; then
         rm -f "$TASK_RESULT_FILE"
     fi
+    if [ "$TASK_PROMPT_FILE_AUTO" = "1" ] && [ -n "$TASK_PROMPT_FILE" ] && [ -f "$TASK_PROMPT_FILE" ]; then
+        rm -f "$TASK_PROMPT_FILE"
+    fi
 }
 
 main() {
@@ -128,8 +134,17 @@ main() {
         return 1
     fi
 
+    if [ ! -f "$PROMPT_RENDER_SCRIPT" ]; then
+        echo "Missing prompt renderer: $PROMPT_RENDER_SCRIPT" >&2
+        return 1
+    fi
+
     canonical_name="$(canonical_task_name "$task_name")"
     task_file="$(resolve_task_file "$canonical_name")"
+
+    TASK_PROMPT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.prompt.${canonical_name}.XXXXXX.md")"
+    TASK_PROMPT_FILE_AUTO=1
+    python3 "$PROMPT_RENDER_SCRIPT" "$canonical_name" --task-file "$task_file" --output "$TASK_PROMPT_FILE"
 
     if [ -z "$TASK_RESULT_FILE" ]; then
         TASK_RESULT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.${canonical_name}.XXXXXX")"
@@ -143,7 +158,8 @@ main() {
 
     build_codex_args
 
-    echo "[$(date)] Running task prompt: $task_file"
+    echo "[$(date)] Task prompt source: $task_file"
+    echo "[$(date)] Rendered task prompt: $TASK_PROMPT_FILE"
     echo "[$(date)] Task result file: $TASK_RESULT_FILE"
     if [ "$DRY_RUN" = "1" ]; then
         echo "[$(date)] DRY_RUN enabled: task must not perform Moltbook writes"
@@ -151,9 +167,9 @@ main() {
 
     if [ -n "$log_file" ]; then
         mkdir -p "$(dirname "$log_file")"
-        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$task_file" 2>&1 | tee -a "$log_file"
+        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$TASK_PROMPT_FILE" 2>&1 | tee -a "$log_file"
     else
-        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$task_file"
+        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$TASK_PROMPT_FILE"
     fi
 
     if [ ! -f "$TASK_RESULT_FILE" ]; then

@@ -30,7 +30,8 @@ class RunnerIntegrationTests(unittest.TestCase):
                     "post-project": None,
                     "browse-feed": None,
                 }
-            ) + "\n",
+            )
+            + "\n",
             encoding="utf-8",
         )
         files["replied"].write_text(json.dumps({"comment_ids": []}) + "\n", encoding="utf-8")
@@ -73,6 +74,56 @@ class RunnerIntegrationTests(unittest.TestCase):
             last_runs = json.loads(state_files["last_runs"].read_text(encoding="utf-8"))
             self.assertEqual(replied["comment_ids"], ["c42"])
             self.assertIsInstance(last_runs["reply-comments"], str)
+
+    def test_run_task_injects_recent_posts_for_post_project(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fake_codex = Path(temp_dir) / "fake-codex"
+            captured_prompt = Path(temp_dir) / "captured-prompt.md"
+            self.write_fake_codex(
+                fake_codex,
+                f"#!/bin/bash\ncat >\"{captured_prompt}\"\npython3 \"$PWD/scripts/write_task_result.py\" post-project --project CrewAI\n",
+            )
+            state_files = self.create_state_files(temp_dir)
+            env = self.runner_env(fake_codex, state_files)
+            env["MOLTBOOK_RECENT_POSTS_JSON"] = json.dumps(
+                {
+                    "recentPosts": [
+                        {
+                            "title": "Post One",
+                            "content": "A post about tool orchestration and evaluation loops.",
+                            "created_at": "2026-03-01T00:00:00Z",
+                        },
+                        {
+                            "title": "Post Two",
+                            "content": "A post about agent memory design tradeoffs.",
+                            "created_at": "2026-03-02T00:00:00Z",
+                        },
+                        {
+                            "title": "Post Three",
+                            "content": "A post about multi-agent planning failure modes.",
+                            "created_at": "2026-03-03T00:00:00Z",
+                        },
+                    ]
+                }
+            )
+
+            result = subprocess.run(
+                ["bash", str(RUN_TASK), "post-project"],
+                cwd=ROOT,
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            prompt_text = captured_prompt.read_text(encoding="utf-8")
+            posted = json.loads(state_files["posted"].read_text(encoding="utf-8"))
+            self.assertIn("## Dynamic Context: Recent Posts", prompt_text)
+            self.assertIn("Post One", prompt_text)
+            self.assertIn("Post Two", prompt_text)
+            self.assertIn("Do not reuse the same opening move", prompt_text)
+            self.assertEqual(posted["projects"], ["CrewAI"])
 
     def test_run_task_does_not_update_state_on_failure(self):
         with tempfile.TemporaryDirectory() as temp_dir:
