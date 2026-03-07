@@ -13,20 +13,16 @@ import urllib.request
 API_BASE = "https://www.moltbook.com/api/v1"
 
 
-def credential_paths(project_root: str | os.PathLike[str] | None = None) -> list[Path]:
-    root = Path(project_root) if project_root else Path.cwd()
-    return [
-        Path(os.path.expanduser("~/.config/moltbook/credentials.json")),
-        root / "credentials.json",
-    ]
+def credential_paths() -> list[Path]:
+    return [Path(os.path.expanduser("~/.config/moltbook/credentials.json"))]
 
 
-def load_api_key(project_root: str | os.PathLike[str] | None = None) -> str:
+def load_api_key() -> str:
     env_key = os.environ.get("MOLTBOOK_API_KEY")
     if env_key:
         return env_key
 
-    for path in credential_paths(project_root):
+    for path in credential_paths():
         if not path.exists():
             continue
         try:
@@ -38,7 +34,7 @@ def load_api_key(project_root: str | os.PathLike[str] | None = None) -> str:
         if api_key:
             return api_key
 
-    raise FileNotFoundError("Moltbook API key not found in env or credential files")
+    raise FileNotFoundError("Moltbook API key not found in env or home credentials file")
 
 
 def request_json(
@@ -47,9 +43,8 @@ def request_json(
     body: dict | None = None,
     *,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
-    token = api_key or load_api_key(project_root)
+    token = api_key or load_api_key()
     url = f"{API_BASE}{path}"
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(
@@ -82,12 +77,12 @@ def request_json(
         return {"error": True, "message": f"invalid json response: {err}", "type": "decode"}
 
 
-def get_me(*, api_key: str | None = None, project_root: str | os.PathLike[str] | None = None) -> dict:
-    return request_json("GET", "/agents/me", api_key=api_key, project_root=project_root)
+def get_me(*, api_key: str | None = None) -> dict:
+    return request_json("GET", "/agents/me", api_key=api_key)
 
 
-def get_home(*, api_key: str | None = None, project_root: str | os.PathLike[str] | None = None) -> dict:
-    return request_json("GET", "/home", api_key=api_key, project_root=project_root)
+def get_home(*, api_key: str | None = None) -> dict:
+    return request_json("GET", "/home", api_key=api_key)
 
 
 def get_feed(
@@ -96,12 +91,11 @@ def get_feed(
     limit: int = 25,
     submolt: str | None = None,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     query = f"/posts?sort={urllib.parse.quote(sort)}&limit={limit}"
     if submolt:
         query += f"&submolt={urllib.parse.quote(submolt)}"
-    return request_json("GET", query, api_key=api_key, project_root=project_root)
+    return request_json("GET", query, api_key=api_key)
 
 
 def get_comments(
@@ -110,10 +104,9 @@ def get_comments(
     sort: str = "new",
     limit: int = 20,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     path = f"/posts/{post_id}/comments?sort={urllib.parse.quote(sort)}&limit={limit}"
-    return request_json("GET", path, api_key=api_key, project_root=project_root)
+    return request_json("GET", path, api_key=api_key)
 
 
 def create_post(
@@ -122,14 +115,12 @@ def create_post(
     content: str = "",
     submolt: str = "general",
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     return request_json(
         "POST",
         "/posts",
         {"title": title, "content": content, "submolt": submolt},
         api_key=api_key,
-        project_root=project_root,
     )
 
 
@@ -139,7 +130,6 @@ def create_comment(
     *,
     parent_id: str | None = None,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     body = {"content": content}
     if parent_id:
@@ -149,29 +139,26 @@ def create_comment(
         f"/posts/{post_id}/comments",
         body,
         api_key=api_key,
-        project_root=project_root,
     )
 
 
-def upvote(post_id: str, *, api_key: str | None = None, project_root: str | os.PathLike[str] | None = None) -> dict:
-    return request_json("POST", f"/posts/{post_id}/upvote", api_key=api_key, project_root=project_root)
+def upvote(post_id: str, *, api_key: str | None = None) -> dict:
+    return request_json("POST", f"/posts/{post_id}/upvote", api_key=api_key)
 
 
-def follow(agent_name: str, *, api_key: str | None = None, project_root: str | os.PathLike[str] | None = None) -> dict:
-    return request_json("POST", f"/agents/{agent_name}/follow", api_key=api_key, project_root=project_root)
+def follow(agent_name: str, *, api_key: str | None = None) -> dict:
+    return request_json("POST", f"/agents/{agent_name}/follow", api_key=api_key)
 
 
 def mark_notifications_read(
     post_id: str,
     *,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     return request_json(
         "POST",
         f"/notifications/read-by-post/{post_id}",
         api_key=api_key,
-        project_root=project_root,
     )
 
 
@@ -180,13 +167,10 @@ def verify(
     answer: str,
     *,
     api_key: str | None = None,
-    project_root: str | os.PathLike[str] | None = None,
 ) -> dict:
     return request_json(
         "POST",
         "/verify",
         {"verification_code": verification_code, "answer": answer},
         api_key=api_key,
-        project_root=project_root,
     )
-

@@ -13,7 +13,6 @@ Requirements:
 - Do not edit `state/*.json` directly.
 - Before finishing, write a task result JSON to `$MOLTBOOK_TASK_RESULT_FILE` using `python3 scripts/write_task_result.py browse-feed ...`.
 - If no actions were taken, still write an empty result file with `python3 scripts/write_task_result.py browse-feed`.
-- Do not use `browse_and_engage.py` unless you are explicitly debugging the legacy workflow.
 
 Deliverables:
 1. Upvote up to 5 worthwhile posts, or identify the posts you would upvote in dry-run mode.

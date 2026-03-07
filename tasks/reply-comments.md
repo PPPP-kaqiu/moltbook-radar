@@ -12,7 +12,6 @@ Requirements:
 - Do not edit `state/*.json` directly.
 - Before finishing, write a task result JSON to `$MOLTBOOK_TASK_RESULT_FILE` using `python3 scripts/write_task_result.py reply-comments ...`.
 - If no new replies were posted, still write an empty result file with `python3 scripts/write_task_result.py reply-comments`.
-- Do not use `engage_comments.py` unless you are explicitly debugging the legacy workflow.
 
 Deliverables:
 1. Post up to 6 high-quality replies, or identify the replies you would post in dry-run mode.

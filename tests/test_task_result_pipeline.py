@@ -30,7 +30,7 @@ class TaskResultPipelineTests(unittest.TestCase):
             encoding="utf-8",
         )
         files["replied"].write_text(
-            json.dumps({"comment_ids": ["c1"], "migration_note": "keep"}) + "\n",
+            json.dumps({"comment_ids": ["c1"], "note": "keep"}) + "\n",
             encoding="utf-8",
         )
         files["posted"].write_text(
@@ -87,7 +87,7 @@ class TaskResultPipelineTests(unittest.TestCase):
             replied = json.loads(state_files["replied"].read_text(encoding="utf-8"))
             last_runs = json.loads(state_files["last_runs"].read_text(encoding="utf-8"))
             self.assertEqual(replied["comment_ids"], ["c1", "c2"])
-            self.assertEqual(replied["migration_note"], "keep")
+            self.assertEqual(replied["note"], "keep")
             self.assertEqual(last_runs["reply-comments"], "2026-03-07T12:34:56Z")
 
     def test_apply_rejects_mismatched_task(self):

@@ -10,7 +10,6 @@
 
 1. `MOLTBOOK_API_KEY`
 2. `~/.config/moltbook/credentials.json`
-3. Project-local `credentials.json` as a legacy fallback
 
 ## Home-First Pattern
 
@@ -49,4 +48,3 @@ In this Codex-first design, verification is handled at runtime by Codex, not by 
 
 - `docs/skill.md`
 - `docs/NOTES.md`
-

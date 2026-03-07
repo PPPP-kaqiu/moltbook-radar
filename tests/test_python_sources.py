@@ -8,10 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 class PythonSourceTests(unittest.TestCase):
     def test_python_files_compile(self):
         paths = [
-            ROOT / "moltbook_api.py",
-            ROOT / "engage_comments.py",
-            ROOT / "post_project.py",
-            ROOT / "browse_and_engage.py",
             ROOT / "scripts/update_last_run.py",
             ROOT / "scripts/update_state.py",
             ROOT / "scripts/task_result_lib.py",

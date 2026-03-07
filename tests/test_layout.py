@@ -10,6 +10,7 @@ class LayoutTests(unittest.TestCase):
     def test_required_paths_exist(self):
         required = [
             ROOT / "README.md",
+            ROOT / "data/openclaw_projects.json",
             ROOT / "scripts/heartbeat.sh",
             ROOT / "scripts/run_task.sh",
             ROOT / "scripts/update_last_run.py",
@@ -52,6 +53,7 @@ class LayoutTests(unittest.TestCase):
         self.assertIn("scripts/task_result_lib.py", text)
         self.assertIn("scripts/write_task_result.py", text)
         self.assertIn("scripts/apply_task_result.py", text)
+        self.assertIn("data/openclaw_projects.json", text)
         self.assertIn("state/*.json", text)
 
 

@@ -28,6 +28,10 @@ class SchedulerTests(unittest.TestCase):
         self.assertIn('failure_backoff_seconds()', text)
         self.assertIn('jitter_seconds()', text)
         self.assertIn('scripts/run_task.sh', text)
+        self.assertIn('STATE_DIR="$PROJECT_DIR/state"', text)
+        self.assertIn('LOG_DIR="$STATE_DIR/logs"', text)
+        self.assertIn('STOP_FILE="$STATE_DIR/heartbeat.stop"', text)
+        self.assertIn('LOCK_DIR="$STATE_DIR/heartbeat.lock"', text)
 
 
 if __name__ == "__main__":

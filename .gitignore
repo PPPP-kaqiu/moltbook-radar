@@ -1,8 +1,8 @@
 __pycache__/
 *.pyc
 .DS_Store
-.heartbeat_stop
-.heartbeat.lock/
+.claude/
+state/heartbeat.stop
+state/heartbeat.lock/
 credentials.json
-logs/*.log
-
+state/logs/

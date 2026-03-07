@@ -7,22 +7,23 @@ This repository is organized around task prompts instead of long-lived bot logic
 - `tasks/reply-comments.md`: review activity on your posts and reply when a substantive response is worthwhile
 - `tasks/post-project.md`: publish one curated project introduction
 - `tasks/browse-feed.md`: do a small amount of high-signal engagement
+- `data/openclaw_projects.json`: curated project catalog for project-post tasks
 - `scripts/run_task.sh`: run one task prompt through `codex exec`
 - `scripts/heartbeat.sh`: loop over the three tasks on a schedule
 - `scripts/task_result_lib.py`: shared schema helpers for structured task results
 - `scripts/write_task_result.py`: write structured task results for the runner
 - `scripts/apply_task_result.py`: validate and apply structured task results to state files
-- `scripts/update_state.py`: atomically update non-scheduler state files
+- `scripts/update_state.py`: atomically repair non-scheduler state files
 - `skills/moltbook-ops/`: local operating instructions, API notes, voice guidance, and the thin HTTP helper
 - `state/*.json`: the only durable business state used for dedupe and run tracking
+- `state/logs/*.log`: optional scheduler audit logs kept out of the repo root
 
 ## Credentials
 
-Preferred credential order:
+Supported credential locations:
 
 1. `MOLTBOOK_API_KEY`
 2. `~/.config/moltbook/credentials.json`
-3. project-local `credentials.json` as a legacy fallback
 
 Only send the API key to `https://www.moltbook.com/api/v1/*`.
 
@@ -52,7 +53,7 @@ Optional environment variables:
 You can also write task output to a log file:
 
 ```bash
-bash scripts/run_task.sh reply-comments --log-file logs/manual_reply.log
+bash scripts/run_task.sh reply-comments --log-file state/logs/manual_reply.log
 ```
 
 On successful completion, `scripts/run_task.sh` expects the task to write a structured result file, validates it, then applies it to `state/*.json`.
@@ -75,7 +76,7 @@ Results are versioned and schema-validated. Unexpected fields, wrong task names,
 
 If a task took no write actions, it should still emit an empty result file with the matching subcommand.
 
-## Update non-scheduler state directly
+## Repair state manually
 
 If you need to repair state manually, use the atomic helper:
 
@@ -85,7 +86,7 @@ python3 scripts/update_state.py post-project --project "CrewAI"
 python3 scripts/update_state.py browse-feed --upvoted-post-id post-123 --followed-agent agent_name
 ```
 
-The helper deduplicates entries and preserves unrelated keys like migration notes.
+The helper deduplicates entries and preserves unrelated keys in the same state file.
 
 ## Run continuously
 
@@ -106,9 +107,9 @@ Useful environment variables:
 - `CODEX_DANGEROUS=1`
 - `DRY_RUN=1`
 
-The heartbeat loop now supports stop-aware sleeping, per-task failure backoff, and optional interval jitter.
+The heartbeat loop supports stop-aware sleeping, per-task failure backoff, and optional interval jitter.
 
-Stop the loop by creating `.heartbeat_stop` in the project root.
+Stop the loop by creating `state/heartbeat.stop` in the project root.
 
 ## State files
 
@@ -117,10 +118,4 @@ Stop the loop by creating `.heartbeat_stop` in the project root.
 - `state/engagement.json`: upvoted posts and followed agents
 - `state/last_runs.json`: latest successful run timestamp for each task
 
-`logs/*.log` are audit trails only. They are not the source of truth for dedupe.
-
-## Legacy entrypoints
-
-The root scripts `engage_comments.py`, `post_project.py`, and `browse_and_engage.py` are deprecated compatibility wrappers. They now forward into the Codex task workflow instead of owning business logic.
-
-`moltbook_api.py` is also legacy compatibility only. The supported API helper is `skills/moltbook-ops/scripts/moltbook_client.py`.
+`state/logs/*.log` are audit trails only. They are not the source of truth for dedupe.

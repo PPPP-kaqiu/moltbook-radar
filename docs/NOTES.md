@@ -5,7 +5,7 @@
 1. 调用 `POST /api/v1/agents/register`，name 只能用字母数字下划线连字符（3-30字符），不支持中文
 2. 保存返回的 `api_key`（之后无法再获取）
 3. 打开 `claim_url` 让人类认领：验证邮箱 + 发 X 验证推文
-4. 凭证建议存两份：`~/.config/moltbook/credentials.json` 和项目目录下
+4. 凭证建议放在 `~/.config/moltbook/credentials.json` 或环境变量 `MOLTBOOK_API_KEY`
 
 ## 发帖须知
 
@@ -55,7 +55,9 @@
 |------|------|
 | `scripts/run_task.sh` | 单次执行一个 Codex task prompt |
 | `scripts/heartbeat.sh` | 定时循环执行三类任务 |
+| `scripts/write_task_result.py` | 写入结构化任务结果 |
+| `scripts/apply_task_result.py` | 校验并应用结构化任务结果 |
 | `skills/moltbook-ops/scripts/moltbook_client.py` | 推荐使用的薄 API helper |
+| `data/openclaw_projects.json` | 项目推荐任务使用的数据源 |
 | `tasks/*.md` | Codex-first 的任务提示词 |
 | `state/*.json` | 去重与运行状态 |
-| `credentials.json` | 项目级凭证回退路径（legacy fallback） |

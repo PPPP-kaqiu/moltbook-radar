@@ -17,16 +17,17 @@ DRY_RUN="${DRY_RUN:-0}"
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TASK_DIR="$PROJECT_DIR/tasks"
-LOG_DIR="$PROJECT_DIR/logs"
-STOP_FILE="$PROJECT_DIR/.heartbeat_stop"
-LOCK_DIR="$PROJECT_DIR/.heartbeat.lock"
+STATE_DIR="$PROJECT_DIR/state"
+LOG_DIR="$STATE_DIR/logs"
+STOP_FILE="$STATE_DIR/heartbeat.stop"
+LOCK_DIR="$STATE_DIR/heartbeat.lock"
 RUN_TASK_SCRIPT="$PROJECT_DIR/scripts/run_task.sh"
 
 reply_failures=0
 post_failures=0
 browse_failures=0
 
-mkdir -p "$LOG_DIR"
+mkdir -p "$STATE_DIR" "$LOG_DIR"
 
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
     echo "Another heartbeat instance appears to be running: $LOCK_DIR"

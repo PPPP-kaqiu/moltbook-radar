@@ -17,7 +17,7 @@ class StateUpdateTests(unittest.TestCase):
                 json.dumps(
                     {
                         "comment_ids": ["c1"],
-                        "migration_note": "keep me",
+                        "note": "keep me",
                     }
                 ),
                 encoding="utf-8",
@@ -40,7 +40,7 @@ class StateUpdateTests(unittest.TestCase):
 
             data = json.loads(state_file.read_text(encoding="utf-8"))
             self.assertEqual(data["comment_ids"], ["c1", "c2"])
-            self.assertEqual(data["migration_note"], "keep me")
+            self.assertEqual(data["note"], "keep me")
 
     def test_post_project_deduplicates_projects(self):
         with tempfile.TemporaryDirectory() as temp_dir:

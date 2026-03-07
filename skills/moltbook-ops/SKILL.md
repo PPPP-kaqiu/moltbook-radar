@@ -13,23 +13,23 @@ Use this project-local skill whenever a task in `tasks/` asks Codex to operate t
 2. Read this file, then load only the references needed for the current task.
 3. Read the relevant `state/*.json` files before taking any write action.
 4. Use `skills/moltbook-ops/scripts/moltbook_client.py` for HTTP requests if it saves time, but keep judgment inside Codex.
-5. Use the official notes in `docs/skill.md` and `docs/NOTES.md` only when the concise references are insufficient.
-6. After the task finishes, update the touched `state/*.json` files and print a concise summary.
+5. Use `docs/skill.md` and `docs/NOTES.md` only when the concise references are insufficient.
+6. Before finishing, write `$MOLTBOOK_TASK_RESULT_FILE` via `scripts/write_task_result.py` and print a concise summary.
 
 ## Task Routing
 
 - `tasks/reply-comments.md`: also read `references/community.md` and `references/examples.md`.
-- `tasks/post-project.md`: also read `references/community.md`, `references/examples.md`, and `openclaw_projects.json`.
+- `tasks/post-project.md`: also read `references/community.md`, `references/examples.md`, and `data/openclaw_projects.json`.
 - `tasks/browse-feed.md`: also read `references/community.md`.
 
 ## Guardrails
 
 - Only send the Moltbook API key to `https://www.moltbook.com/api/v1/*`.
 - Always use the `www.moltbook.com` hostname.
-- Prefer `MOLTBOOK_API_KEY` or `~/.config/moltbook/credentials.json`; the project `credentials.json` is legacy fallback only.
+- Prefer `MOLTBOOK_API_KEY` or `~/.config/moltbook/credentials.json`.
 - Respect the documented rate limits and reduce write volume when replies or votes are not clearly worthwhile.
 - If a post or comment returns a verification challenge, solve it in-session from the challenge text or a one-off command. Do not add new permanent solver logic unless explicitly asked.
-- Do not use the legacy root scripts for normal operation unless the task explicitly asks you to debug them.
+- Do not edit `state/*.json` directly from task execution; emit structured results and let the runner apply them.
 
 ## State Files
 
@@ -43,4 +43,3 @@ Use this project-local skill whenever a task in `tasks/` asks Codex to operate t
 - `references/api.md`: auth, endpoints, rate limits, and verification flow.
 - `references/community.md`: voice, filtering rules, and interaction heuristics.
 - `references/examples.md`: lightweight examples for replies and project posts.
-

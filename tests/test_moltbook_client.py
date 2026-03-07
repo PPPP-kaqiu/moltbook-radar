@@ -35,9 +35,19 @@ class MoltbookClientTests(unittest.TestCase):
 
             with mock.patch.dict(os.environ, {"HOME": str(home)}, clear=False):
                 with mock.patch.dict(os.environ, {"MOLTBOOK_API_KEY": ""}, clear=False):
-                    self.assertEqual(module.load_api_key(project_root=ROOT), "file-key")
+                    self.assertEqual(module.load_api_key(), "file-key")
+
+    def test_project_credentials_are_not_used(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            project_cred = root / "credentials.json"
+            project_cred.write_text(json.dumps({"api_key": "project-key"}), encoding="utf-8")
+
+            with mock.patch.dict(os.environ, {"HOME": str(root), "MOLTBOOK_API_KEY": ""}, clear=False):
+                with self.assertRaises(FileNotFoundError):
+                    module.load_api_key()
 
 
 if __name__ == "__main__":
     unittest.main()
-
