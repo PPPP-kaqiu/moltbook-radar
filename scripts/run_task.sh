@@ -7,6 +7,7 @@ CODEX_BIN="${CODEX_BIN:-codex}"
 CODEX_MODEL="${CODEX_MODEL:-}"
 CODEX_PROFILE="${CODEX_PROFILE:-}"
 CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
+DRY_RUN="${DRY_RUN:-0}"
 APPLY_TASK_RESULT_SCRIPT="$PROJECT_DIR/scripts/apply_task_result.py"
 LAST_RUNS_STATE_FILE="${LAST_RUNS_STATE_FILE:-$PROJECT_DIR/state/last_runs.json}"
 REPLIED_COMMENTS_STATE_FILE="${REPLIED_COMMENTS_STATE_FILE:-$PROJECT_DIR/state/replied_comments.json}"
@@ -131,18 +132,22 @@ main() {
     task_file="$(resolve_task_file "$canonical_name")"
 
     if [ -z "$TASK_RESULT_FILE" ]; then
-        TASK_RESULT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.${canonical_name}.XXXXXX.json")"
+        TASK_RESULT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.${canonical_name}.XXXXXX")"
         TASK_RESULT_FILE_AUTO=1
     fi
     rm -f "$TASK_RESULT_FILE"
 
     export MOLTBOOK_TASK_RESULT_FILE="$TASK_RESULT_FILE"
     export MOLTBOOK_CANONICAL_TASK_NAME="$canonical_name"
+    export MOLTBOOK_DRY_RUN="$DRY_RUN"
 
     build_codex_args
 
     echo "[$(date)] Running task prompt: $task_file"
     echo "[$(date)] Task result file: $TASK_RESULT_FILE"
+    if [ "$DRY_RUN" = "1" ]; then
+        echo "[$(date)] DRY_RUN enabled: task must not perform Moltbook writes"
+    fi
 
     if [ -n "$log_file" ]; then
         mkdir -p "$(dirname "$log_file")"
@@ -156,13 +161,24 @@ main() {
         return 1
     fi
 
-    python3 "$APPLY_TASK_RESULT_SCRIPT" "$canonical_name" \
-        --result-file "$TASK_RESULT_FILE" \
-        --last-runs-state-file "$LAST_RUNS_STATE_FILE" \
-        --replied-comments-state-file "$REPLIED_COMMENTS_STATE_FILE" \
-        --posted-projects-state-file "$POSTED_PROJECTS_STATE_FILE" \
+    APPLY_ARGS=(
+        "$canonical_name"
+        --result-file "$TASK_RESULT_FILE"
+        --last-runs-state-file "$LAST_RUNS_STATE_FILE"
+        --replied-comments-state-file "$REPLIED_COMMENTS_STATE_FILE"
+        --posted-projects-state-file "$POSTED_PROJECTS_STATE_FILE"
         --engagement-state-file "$ENGAGEMENT_STATE_FILE"
-    echo "[$(date)] Applied task result and updated state for $canonical_name"
+    )
+    if [ "$DRY_RUN" = "1" ]; then
+        APPLY_ARGS+=(--dry-run)
+    fi
+
+    python3 "$APPLY_TASK_RESULT_SCRIPT" "${APPLY_ARGS[@]}"
+    if [ "$DRY_RUN" = "1" ]; then
+        echo "[$(date)] Validated task result for $canonical_name (dry run; state unchanged)"
+    else
+        echo "[$(date)] Applied task result and updated state for $canonical_name"
+    fi
 }
 
 main "$@"

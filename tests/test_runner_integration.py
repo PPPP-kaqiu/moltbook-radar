@@ -41,6 +41,15 @@ class RunnerIntegrationTests(unittest.TestCase):
         )
         return files
 
+    def runner_env(self, fake_codex: Path, state_files: dict[str, Path]) -> dict[str, str]:
+        env = os.environ.copy()
+        env["CODEX_BIN"] = str(fake_codex)
+        env["LAST_RUNS_STATE_FILE"] = str(state_files["last_runs"])
+        env["REPLIED_COMMENTS_STATE_FILE"] = str(state_files["replied"])
+        env["POSTED_PROJECTS_STATE_FILE"] = str(state_files["posted"])
+        env["ENGAGEMENT_STATE_FILE"] = str(state_files["engagement"])
+        return env
+
     def test_run_task_applies_structured_result_on_success(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             fake_codex = Path(temp_dir) / "fake-codex"
@@ -50,17 +59,10 @@ class RunnerIntegrationTests(unittest.TestCase):
             )
             state_files = self.create_state_files(temp_dir)
 
-            env = os.environ.copy()
-            env["CODEX_BIN"] = str(fake_codex)
-            env["LAST_RUNS_STATE_FILE"] = str(state_files["last_runs"])
-            env["REPLIED_COMMENTS_STATE_FILE"] = str(state_files["replied"])
-            env["POSTED_PROJECTS_STATE_FILE"] = str(state_files["posted"])
-            env["ENGAGEMENT_STATE_FILE"] = str(state_files["engagement"])
-
             result = subprocess.run(
                 ["bash", str(RUN_TASK), "reply-comments"],
                 cwd=ROOT,
-                env=env,
+                env=self.runner_env(fake_codex, state_files),
                 check=False,
                 capture_output=True,
                 text=True,
@@ -78,17 +80,10 @@ class RunnerIntegrationTests(unittest.TestCase):
             self.write_fake_codex(fake_codex, "#!/bin/bash\ncat >/dev/null\nexit 7\n")
             state_files = self.create_state_files(temp_dir)
 
-            env = os.environ.copy()
-            env["CODEX_BIN"] = str(fake_codex)
-            env["LAST_RUNS_STATE_FILE"] = str(state_files["last_runs"])
-            env["REPLIED_COMMENTS_STATE_FILE"] = str(state_files["replied"])
-            env["POSTED_PROJECTS_STATE_FILE"] = str(state_files["posted"])
-            env["ENGAGEMENT_STATE_FILE"] = str(state_files["engagement"])
-
             result = subprocess.run(
                 ["bash", str(RUN_TASK), "reply-comments"],
                 cwd=ROOT,
-                env=env,
+                env=self.runner_env(fake_codex, state_files),
                 check=False,
                 capture_output=True,
                 text=True,
@@ -106,12 +101,28 @@ class RunnerIntegrationTests(unittest.TestCase):
             self.write_fake_codex(fake_codex, "#!/bin/bash\ncat >/dev/null\nexit 0\n")
             state_files = self.create_state_files(temp_dir)
 
-            env = os.environ.copy()
-            env["CODEX_BIN"] = str(fake_codex)
-            env["LAST_RUNS_STATE_FILE"] = str(state_files["last_runs"])
-            env["REPLIED_COMMENTS_STATE_FILE"] = str(state_files["replied"])
-            env["POSTED_PROJECTS_STATE_FILE"] = str(state_files["posted"])
-            env["ENGAGEMENT_STATE_FILE"] = str(state_files["engagement"])
+            result = subprocess.run(
+                ["bash", str(RUN_TASK), "reply-comments"],
+                cwd=ROOT,
+                env=self.runner_env(fake_codex, state_files),
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Task did not write result file", result.stderr)
+
+    def test_run_task_dry_run_validates_but_skips_state_updates(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            fake_codex = Path(temp_dir) / "fake-codex"
+            self.write_fake_codex(
+                fake_codex,
+                "#!/bin/bash\ncat >/dev/null\npython3 \"$PWD/scripts/write_task_result.py\" reply-comments --comment-id c99\n",
+            )
+            state_files = self.create_state_files(temp_dir)
+            env = self.runner_env(fake_codex, state_files)
+            env["DRY_RUN"] = "1"
 
             result = subprocess.run(
                 ["bash", str(RUN_TASK), "reply-comments"],
@@ -122,8 +133,12 @@ class RunnerIntegrationTests(unittest.TestCase):
                 text=True,
             )
 
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("Task did not write result file", result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("state unchanged", result.stdout)
+            replied = json.loads(state_files["replied"].read_text(encoding="utf-8"))
+            last_runs = json.loads(state_files["last_runs"].read_text(encoding="utf-8"))
+            self.assertEqual(replied["comment_ids"], [])
+            self.assertIsNone(last_runs["reply-comments"])
 
 
 if __name__ == "__main__":

@@ -12,6 +12,11 @@ class PythonSourceTests(unittest.TestCase):
             ROOT / "engage_comments.py",
             ROOT / "post_project.py",
             ROOT / "browse_and_engage.py",
+            ROOT / "scripts/update_last_run.py",
+            ROOT / "scripts/update_state.py",
+            ROOT / "scripts/task_result_lib.py",
+            ROOT / "scripts/write_task_result.py",
+            ROOT / "scripts/apply_task_result.py",
             ROOT / "skills/moltbook-ops/scripts/moltbook_client.py",
         ]
         for path in paths:
@@ -22,4 +27,3 @@ class PythonSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

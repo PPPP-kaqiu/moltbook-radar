@@ -9,22 +9,7 @@ import json
 from pathlib import Path
 import tempfile
 
-
-TASK_ALIASES = {
-    "reply": "reply-comments",
-    "reply-comments": "reply-comments",
-    "post": "post-project",
-    "post-project": "post-project",
-    "browse": "browse-feed",
-    "browse-feed": "browse-feed",
-}
-
-
-def canonical_task_name(task_name: str) -> str:
-    try:
-        return TASK_ALIASES[task_name]
-    except KeyError as err:
-        raise SystemExit(f"Unknown task name: {task_name}") from err
+from task_result_lib import canonical_task_name
 
 
 def default_timestamp() -> str:

@@ -10,6 +10,10 @@ set -euo pipefail
 
 INITIAL_DELAY_SECONDS="${INITIAL_DELAY_SECONDS:-1200}"
 INTERVAL_SECONDS="${INTERVAL_SECONDS:-7200}"
+INTERVAL_JITTER_SECONDS="${INTERVAL_JITTER_SECONDS:-0}"
+TASK_FAILURE_BACKOFF_SECONDS="${TASK_FAILURE_BACKOFF_SECONDS:-60}"
+TASK_FAILURE_BACKOFF_MAX_SECONDS="${TASK_FAILURE_BACKOFF_MAX_SECONDS:-900}"
+DRY_RUN="${DRY_RUN:-0}"
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TASK_DIR="$PROJECT_DIR/tasks"
@@ -17,6 +21,10 @@ LOG_DIR="$PROJECT_DIR/logs"
 STOP_FILE="$PROJECT_DIR/.heartbeat_stop"
 LOCK_DIR="$PROJECT_DIR/.heartbeat.lock"
 RUN_TASK_SCRIPT="$PROJECT_DIR/scripts/run_task.sh"
+
+reply_failures=0
+post_failures=0
+browse_failures=0
 
 mkdir -p "$LOG_DIR"
 
@@ -44,21 +52,108 @@ check_stop() {
     fi
 }
 
+sleep_with_stop() {
+    local seconds="$1"
+    while [ "$seconds" -gt 0 ]; do
+        check_stop
+        if [ "$seconds" -gt 5 ]; then
+            sleep 5
+            seconds=$((seconds - 5))
+        else
+            sleep "$seconds"
+            seconds=0
+        fi
+    done
+}
+
+get_failure_count() {
+    case "$1" in
+        reply) printf '%s\n' "$reply_failures" ;;
+        post) printf '%s\n' "$post_failures" ;;
+        browse) printf '%s\n' "$browse_failures" ;;
+        *) echo "Unknown task label: $1" >&2; return 1 ;;
+    esac
+}
+
+set_failure_count() {
+    case "$1" in
+        reply) reply_failures="$2" ;;
+        post) post_failures="$2" ;;
+        browse) browse_failures="$2" ;;
+        *) echo "Unknown task label: $1" >&2; return 1 ;;
+    esac
+}
+
+reset_failure_count() {
+    set_failure_count "$1" 0
+}
+
+increment_failure_count() {
+    local label="$1"
+    local current
+    current="$(get_failure_count "$label")"
+    set_failure_count "$label" $((current + 1))
+}
+
+failure_backoff_seconds() {
+    local label="$1"
+    local count
+    local backoff
+    count="$(get_failure_count "$label")"
+    if [ "$count" -le 0 ]; then
+        printf '%s\n' 0
+        return 0
+    fi
+    backoff=$((TASK_FAILURE_BACKOFF_SECONDS * count))
+    if [ "$backoff" -gt "$TASK_FAILURE_BACKOFF_MAX_SECONDS" ]; then
+        backoff="$TASK_FAILURE_BACKOFF_MAX_SECONDS"
+    fi
+    printf '%s\n' "$backoff"
+}
+
+jitter_seconds() {
+    if [ "$INTERVAL_JITTER_SECONDS" -le 0 ]; then
+        printf '%s\n' 0
+        return 0
+    fi
+    python3 - <<'PY'
+import os
+import random
+limit = int(os.environ["INTERVAL_JITTER_SECONDS"])
+print(random.randint(0, limit))
+PY
+}
+
 run_task() {
     local label="$1"
     local task_name="$2"
     local log_file="$3"
+    local backoff
 
     echo "[$(date)] [$label] Running task: $task_name"
 
-    bash "$RUN_TASK_SCRIPT" "$task_name" --log-file "$log_file"
+    if bash "$RUN_TASK_SCRIPT" "$task_name" --log-file "$log_file"; then
+        reset_failure_count "$label"
+        echo "[$(date)] [$label] Done"
+        return 0
+    fi
 
-    echo "[$(date)] [$label] Done"
+    increment_failure_count "$label"
+    backoff="$(failure_backoff_seconds "$label")"
+    echo "[$(date)] [$label] Failed (consecutive failures=$(get_failure_count "$label"))"
+    if [ "$backoff" -gt 0 ]; then
+        echo "[$(date)] [$label] Backing off for ${backoff}s"
+        sleep_with_stop "$backoff"
+    fi
+    return 1
 }
 
 echo "=== Moltbook Heartbeat Started ==="
 echo "Project dir: $PROJECT_DIR"
 echo "Interval: ${INTERVAL_SECONDS}s"
+echo "Interval jitter: ${INTERVAL_JITTER_SECONDS}s"
+echo "Task failure backoff: base=${TASK_FAILURE_BACKOFF_SECONDS}s max=${TASK_FAILURE_BACKOFF_MAX_SECONDS}s"
+echo "Dry run: ${DRY_RUN}"
 echo "Task dir: $TASK_DIR"
 echo "Log dir: $LOG_DIR"
 echo "Stop: touch $STOP_FILE"
@@ -68,7 +163,7 @@ rm -f "$STOP_FILE"
 
 if [ "$INITIAL_DELAY_SECONDS" -gt 0 ]; then
     echo "[$(date)] Initial delay: ${INITIAL_DELAY_SECONDS}s"
-    sleep "$INITIAL_DELAY_SECONDS"
+    sleep_with_stop "$INITIAL_DELAY_SECONDS"
 fi
 
 round=0
@@ -95,9 +190,13 @@ while true; do
         echo "[$(date)] [browse] Task failed; continuing to next task" | tee -a "$LOG_DIR/browse_${timestamp}.log"
     fi
 
+    delay="$INTERVAL_SECONDS"
+    jitter="$(jitter_seconds)"
+    delay=$((delay + jitter))
+
     echo "[$(date)] === Round ${round} finished ==="
-    echo "[$(date)] Next round in ${INTERVAL_SECONDS}s"
+    echo "[$(date)] Next round in ${delay}s"
     echo ""
 
-    sleep "$INTERVAL_SECONDS"
+    sleep_with_stop "$delay"
 done

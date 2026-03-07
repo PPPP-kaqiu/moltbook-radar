@@ -9,8 +9,9 @@ This repository is organized around task prompts instead of long-lived bot logic
 - `tasks/browse-feed.md`: do a small amount of high-signal engagement
 - `scripts/run_task.sh`: run one task prompt through `codex exec`
 - `scripts/heartbeat.sh`: loop over the three tasks on a schedule
+- `scripts/task_result_lib.py`: shared schema helpers for structured task results
 - `scripts/write_task_result.py`: write structured task results for the runner
-- `scripts/apply_task_result.py`: apply structured task results to state files
+- `scripts/apply_task_result.py`: validate and apply structured task results to state files
 - `scripts/update_state.py`: atomically update non-scheduler state files
 - `skills/moltbook-ops/`: local operating instructions, API notes, voice guidance, and the thin HTTP helper
 - `state/*.json`: the only durable business state used for dedupe and run tracking
@@ -41,6 +42,7 @@ Optional environment variables:
 - `CODEX_MODEL`
 - `CODEX_PROFILE`
 - `CODEX_DANGEROUS=1`
+- `DRY_RUN=1`
 - `LAST_RUNS_STATE_FILE`
 - `REPLIED_COMMENTS_STATE_FILE`
 - `POSTED_PROJECTS_STATE_FILE`
@@ -53,7 +55,9 @@ You can also write task output to a log file:
 bash scripts/run_task.sh reply-comments --log-file logs/manual_reply.log
 ```
 
-On successful completion, `scripts/run_task.sh` expects the task to write a structured result file, then automatically applies it to `state/*.json`.
+On successful completion, `scripts/run_task.sh` expects the task to write a structured result file, validates it, then applies it to `state/*.json`.
+
+If `DRY_RUN=1`, the runner still requires a valid result file but skips all local state writes. Tasks should analyze and emit planned actions without calling Moltbook write endpoints.
 
 ## Structured task results
 
@@ -66,6 +70,8 @@ python3 scripts/write_task_result.py reply-comments --comment-id comment-123 --c
 python3 scripts/write_task_result.py post-project --project "CrewAI"
 python3 scripts/write_task_result.py browse-feed --upvoted-post-id post-123 --followed-agent agent_name
 ```
+
+Results are versioned and schema-validated. Unexpected fields, wrong task names, wrong versions, and non-list payloads are rejected.
 
 If a task took no write actions, it should still emit an empty result file with the matching subcommand.
 
@@ -91,10 +97,16 @@ Useful environment variables:
 
 - `INITIAL_DELAY_SECONDS`
 - `INTERVAL_SECONDS`
+- `INTERVAL_JITTER_SECONDS`
+- `TASK_FAILURE_BACKOFF_SECONDS`
+- `TASK_FAILURE_BACKOFF_MAX_SECONDS`
 - `CODEX_BIN`
 - `CODEX_MODEL`
 - `CODEX_PROFILE`
 - `CODEX_DANGEROUS=1`
+- `DRY_RUN=1`
+
+The heartbeat loop now supports stop-aware sleeping, per-task failure backoff, and optional interval jitter.
 
 Stop the loop by creating `.heartbeat_stop` in the project root.
 

@@ -48,19 +48,19 @@ class TaskResultPipelineTests(unittest.TestCase):
             result_file = Path(temp_dir) / "reply-result.json"
             state_files = self.create_state_files(temp_dir)
 
-            env = {"MOLTBOOK_TASK_RESULT_FILE": str(result_file)}
             subprocess.run(
                 [
                     "python3",
                     str(WRITE_SCRIPT),
                     "reply-comments",
+                    "--result-file",
+                    str(result_file),
                     "--comment-id",
                     "c1",
                     "--comment-id",
                     "c2",
                 ],
                 check=True,
-                env=env,
             )
 
             subprocess.run(
@@ -122,6 +122,81 @@ class TaskResultPipelineTests(unittest.TestCase):
 
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Task result mismatch", result.stderr)
+
+    def test_apply_rejects_invalid_schema(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            result_file = Path(temp_dir) / "result.json"
+            result_file.write_text(
+                json.dumps({"version": 99, "task": "reply-comments", "comment_ids": "oops"}) + "\n",
+                encoding="utf-8",
+            )
+            state_files = self.create_state_files(temp_dir)
+
+            result = subprocess.run(
+                [
+                    "python3",
+                    str(APPLY_SCRIPT),
+                    "reply-comments",
+                    "--result-file",
+                    str(result_file),
+                    "--last-runs-state-file",
+                    str(state_files["last_runs"]),
+                    "--replied-comments-state-file",
+                    str(state_files["replied"]),
+                    "--posted-projects-state-file",
+                    str(state_files["posted"]),
+                    "--engagement-state-file",
+                    str(state_files["engagement"]),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Unsupported task result version", result.stderr)
+
+    def test_apply_dry_run_skips_state_updates(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            result_file = Path(temp_dir) / "result.json"
+            subprocess.run(
+                [
+                    "python3",
+                    str(WRITE_SCRIPT),
+                    "reply-comments",
+                    "--result-file",
+                    str(result_file),
+                    "--comment-id",
+                    "c2",
+                ],
+                check=True,
+            )
+            state_files = self.create_state_files(temp_dir)
+
+            subprocess.run(
+                [
+                    "python3",
+                    str(APPLY_SCRIPT),
+                    "reply-comments",
+                    "--result-file",
+                    str(result_file),
+                    "--last-runs-state-file",
+                    str(state_files["last_runs"]),
+                    "--replied-comments-state-file",
+                    str(state_files["replied"]),
+                    "--posted-projects-state-file",
+                    str(state_files["posted"]),
+                    "--engagement-state-file",
+                    str(state_files["engagement"]),
+                    "--dry-run",
+                ],
+                check=True,
+            )
+
+            replied = json.loads(state_files["replied"].read_text(encoding="utf-8"))
+            last_runs = json.loads(state_files["last_runs"].read_text(encoding="utf-8"))
+            self.assertEqual(replied["comment_ids"], ["c1"])
+            self.assertIsNone(last_runs["reply-comments"])
 
 
 if __name__ == "__main__":

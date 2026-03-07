@@ -4,38 +4,15 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import tempfile
+import json
+
+from task_result_lib import build_result_payload
 
 
-TASK_ALIASES = {
-    "reply": "reply-comments",
-    "reply-comments": "reply-comments",
-    "post": "post-project",
-    "post-project": "post-project",
-    "browse": "browse-feed",
-    "browse-feed": "browse-feed",
-}
-
-
-def canonical_task_name(task_name: str) -> str:
-    try:
-        return TASK_ALIASES[task_name]
-    except KeyError as err:
-        raise SystemExit(f"Unknown task name: {task_name}") from err
-
-
-def dedupe(values: list[str]) -> list[str]:
-    seen = set()
-    result: list[str] = []
-    for value in values:
-        if not value or value in seen:
-            continue
-        result.append(value)
-        seen.add(value)
-    return result
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def resolve_result_file(result_file: Path | None) -> Path:
@@ -83,18 +60,18 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    task_name = canonical_task_name(args.command)
-    payload = {"version": 1, "task": task_name}
-
-    if task_name == "reply-comments":
-        payload["comment_ids"] = dedupe(args.comment_id)
-    elif task_name == "post-project":
-        payload["projects"] = dedupe(args.project)
-    elif task_name == "browse-feed":
-        payload["upvoted_post_ids"] = dedupe(args.upvoted_post_id)
-        payload["followed_agents"] = dedupe(args.followed_agent)
+    if args.command == "reply-comments":
+        payload = build_result_payload(args.command, comment_ids=args.comment_id)
+    elif args.command == "post-project":
+        payload = build_result_payload(args.command, projects=args.project)
+    elif args.command == "browse-feed":
+        payload = build_result_payload(
+            args.command,
+            upvoted_post_ids=args.upvoted_post_id,
+            followed_agents=args.followed_agent,
+        )
     else:
-        raise SystemExit(f"Unsupported task: {task_name}")
+        raise SystemExit(f"Unsupported task: {args.command}")
 
     write_result(resolve_result_file(args.result_file), payload)
     return 0

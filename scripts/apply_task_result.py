@@ -9,16 +9,10 @@ from pathlib import Path
 
 import update_last_run
 import update_state
+from task_result_lib import canonical_task_name, validate_result_payload
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-TASK_FIELD_MAP = {
-    "reply-comments": ("comment_ids",),
-    "post-project": ("projects",),
-    "browse-feed": ("upvoted_post_ids", "followed_agents"),
-}
 
 
 def load_result(path: Path) -> dict:
@@ -51,20 +45,15 @@ def parse_args() -> argparse.Namespace:
         default=ROOT / "state" / "engagement.json",
     )
     parser.add_argument("--timestamp", default=update_last_run.default_timestamp())
+    parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args()
 
 
-def ensure_result_matches_task(task_name: str, result: dict) -> None:
-    canonical_name = update_last_run.canonical_task_name(task_name)
-    result_task = result.get("task")
-    if result_task != canonical_name:
-        raise SystemExit(
-            f"Task result mismatch: expected {canonical_name}, got {result_task!r}"
-        )
-
-
 def apply_result(args: argparse.Namespace, result: dict) -> None:
-    task_name = update_last_run.canonical_task_name(args.task_name)
+    task_name = canonical_task_name(args.task_name)
+
+    if args.dry_run:
+        return
 
     if task_name == "reply-comments":
         update_state.update_reply_comments(
@@ -90,8 +79,7 @@ def apply_result(args: argparse.Namespace, result: dict) -> None:
 
 def main() -> int:
     args = parse_args()
-    result = load_result(args.result_file)
-    ensure_result_matches_task(args.task_name, result)
+    result = validate_result_payload(args.task_name, load_result(args.result_file))
     apply_result(args, result)
     return 0
 

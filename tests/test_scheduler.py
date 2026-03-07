@@ -11,20 +11,23 @@ class SchedulerTests(unittest.TestCase):
     def test_single_task_runner_uses_codex_exec(self):
         text = RUN_TASK.read_text(encoding="utf-8")
         self.assertIn('CODEX_BIN="${CODEX_BIN:-codex}"', text)
-        self.assertIn('CODEX_ARGS=(exec --skip-git-repo-check -C "$PROJECT_DIR")', text)
+        self.assertIn('DRY_RUN="${DRY_RUN:-0}"', text)
         self.assertIn('TASK_RESULT_FILE="${TASK_RESULT_FILE:-}"', text)
         self.assertIn('export MOLTBOOK_TASK_RESULT_FILE="$TASK_RESULT_FILE"', text)
+        self.assertIn('export MOLTBOOK_DRY_RUN="$DRY_RUN"', text)
         self.assertIn('python3 "$APPLY_TASK_RESULT_SCRIPT"', text)
         self.assertNotIn("claude -p", text)
         self.assertNotIn("mapfile", text)
 
-    def test_scheduler_references_task_runner_and_tasks(self):
+    def test_scheduler_references_backoff_and_jitter(self):
         text = HEARTBEAT.read_text(encoding="utf-8")
-        runner_text = RUN_TASK.read_text(encoding="utf-8")
-        self.assertIn("scripts/run_task.sh", text)
-        for task in ["reply-comments.md", "post-project.md", "browse-feed.md"]:
-            with self.subTest(task=task):
-                self.assertIn(task.split(".")[0], runner_text)
+        self.assertIn('INTERVAL_JITTER_SECONDS="${INTERVAL_JITTER_SECONDS:-0}"', text)
+        self.assertIn('TASK_FAILURE_BACKOFF_SECONDS="${TASK_FAILURE_BACKOFF_SECONDS:-60}"', text)
+        self.assertIn('TASK_FAILURE_BACKOFF_MAX_SECONDS="${TASK_FAILURE_BACKOFF_MAX_SECONDS:-900}"', text)
+        self.assertIn('sleep_with_stop()', text)
+        self.assertIn('failure_backoff_seconds()', text)
+        self.assertIn('jitter_seconds()', text)
+        self.assertIn('scripts/run_task.sh', text)
 
 
 if __name__ == "__main__":
