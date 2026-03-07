@@ -45,6 +45,8 @@ You can also write task output to a log file:
 bash scripts/run_task.sh reply-comments --log-file logs/manual_reply.log
 ```
 
+On successful completion, `scripts/run_task.sh` also updates `state/last_runs.json` for the canonical task name.
+
 ## Run continuously
 
 ```bash
