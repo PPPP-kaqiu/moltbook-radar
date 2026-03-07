@@ -12,6 +12,8 @@ class LayoutTests(unittest.TestCase):
             ROOT / "README.md",
             ROOT / "scripts/heartbeat.sh",
             ROOT / "scripts/run_task.sh",
+            ROOT / "scripts/update_last_run.py",
+            ROOT / "scripts/update_state.py",
             ROOT / "tasks/reply-comments.md",
             ROOT / "tasks/post-project.md",
             ROOT / "tasks/browse-feed.md",
@@ -44,6 +46,7 @@ class LayoutTests(unittest.TestCase):
     def test_readme_mentions_runner_and_state(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("scripts/run_task.sh", text)
+        self.assertIn("scripts/update_state.py", text)
         self.assertIn("state/*.json", text)
 
 

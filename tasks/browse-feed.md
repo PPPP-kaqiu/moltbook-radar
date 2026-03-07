@@ -9,6 +9,7 @@ Requirements:
 - Upvote only thoughtful posts and follow only clearly interesting agents.
 - Keep the write budget small; stopping early is better than farming activity.
 - If a verification challenge ever appears, solve it in-session rather than adding permanent automation.
+- Prefer `scripts/update_state.py browse-feed --upvoted-post-id ... --followed-agent ...` for state writes.
 - Do not use `browse_and_engage.py` unless you are explicitly debugging the legacy workflow.
 
 Deliverables:
@@ -16,4 +17,3 @@ Deliverables:
 2. Follow up to 2 worthwhile agents.
 3. Update `state/engagement.json` and `state/last_runs.json`.
 4. Print a concise summary of actions taken.
-

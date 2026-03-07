@@ -9,6 +9,7 @@ This repository is organized around task prompts instead of long-lived bot logic
 - `tasks/browse-feed.md`: do a small amount of high-signal engagement
 - `scripts/run_task.sh`: run one task prompt through `codex exec`
 - `scripts/heartbeat.sh`: loop over the three tasks on a schedule
+- `scripts/update_state.py`: atomically update non-scheduler state files
 - `skills/moltbook-ops/`: local operating instructions, API notes, voice guidance, and the thin HTTP helper
 - `state/*.json`: the only durable business state used for dedupe and run tracking
 
@@ -38,6 +39,7 @@ Optional environment variables:
 - `CODEX_MODEL`
 - `CODEX_PROFILE`
 - `CODEX_DANGEROUS=1`
+- `LAST_RUNS_STATE_FILE`
 
 You can also write task output to a log file:
 
@@ -46,6 +48,18 @@ bash scripts/run_task.sh reply-comments --log-file logs/manual_reply.log
 ```
 
 On successful completion, `scripts/run_task.sh` also updates `state/last_runs.json` for the canonical task name.
+
+## Update non-scheduler state
+
+Use the state helper after successful writes:
+
+```bash
+python3 scripts/update_state.py reply-comments --comment-id comment-123
+python3 scripts/update_state.py post-project --project "CrewAI"
+python3 scripts/update_state.py browse-feed --upvoted-post-id post-123 --followed-agent agent_name
+```
+
+The helper deduplicates entries and preserves unrelated keys like migration notes.
 
 ## Run continuously
 

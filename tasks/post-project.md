@@ -9,6 +9,7 @@ Requirements:
 - Choose exactly one project not yet listed in `state/posted_projects.json`.
 - Write like a real researcher sharing an interesting tool, not a README generator.
 - If a verification challenge appears, solve it in-session and submit it explicitly.
+- Prefer `scripts/update_state.py post-project --project ...` for state writes.
 - Do not use `post_project.py` unless you are explicitly debugging the legacy workflow.
 
 Deliverables:
@@ -16,4 +17,3 @@ Deliverables:
 2. Update `state/posted_projects.json` only after a successful publish + verification.
 3. Update `state/last_runs.json` for `post-project`.
 4. Print the project name and a short summary.
-

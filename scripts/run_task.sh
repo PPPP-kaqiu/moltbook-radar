@@ -8,6 +8,7 @@ CODEX_MODEL="${CODEX_MODEL:-}"
 CODEX_PROFILE="${CODEX_PROFILE:-}"
 CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
 UPDATE_LAST_RUN_SCRIPT="$PROJECT_DIR/scripts/update_last_run.py"
+LAST_RUNS_STATE_FILE="${LAST_RUNS_STATE_FILE:-$PROJECT_DIR/state/last_runs.json}"
 
 usage() {
     cat <<'USAGE'
@@ -58,26 +59,26 @@ resolve_task_file() {
 }
 
 build_codex_args() {
-    local args=(exec --skip-git-repo-check -C "$PROJECT_DIR")
+    CODEX_ARGS=(exec --skip-git-repo-check -C "$PROJECT_DIR")
 
     if [ -n "$CODEX_MODEL" ]; then
-        args+=(--model "$CODEX_MODEL")
+        CODEX_ARGS+=(--model "$CODEX_MODEL")
     fi
 
     if [ -n "$CODEX_PROFILE" ]; then
-        args+=(--profile "$CODEX_PROFILE")
+        CODEX_ARGS+=(--profile "$CODEX_PROFILE")
     elif [ "$CODEX_DANGEROUS" = "1" ]; then
-        args+=(--dangerously-bypass-approvals-and-sandbox)
+        CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
     else
-        args+=(--full-auto)
+        CODEX_ARGS+=(--full-auto)
     fi
-
-    printf '%s\n' "${args[@]}"
 }
 
 main() {
     local task_name="${1:-}"
     local log_file=""
+    local canonical_name
+    local task_file
 
     if [ -z "$task_name" ] || [ "$task_name" = "-h" ] || [ "$task_name" = "--help" ]; then
         usage
@@ -113,23 +114,21 @@ main() {
         return 1
     fi
 
-    local canonical_name
-    local task_file
     canonical_name="$(canonical_task_name "$task_name")"
     task_file="$(resolve_task_file "$canonical_name")"
 
-    mapfile -t codex_args < <(build_codex_args)
+    build_codex_args
 
     echo "[$(date)] Running task prompt: $task_file"
 
     if [ -n "$log_file" ]; then
         mkdir -p "$(dirname "$log_file")"
-        "$CODEX_BIN" "${codex_args[@]}" - < "$task_file" 2>&1 | tee -a "$log_file"
+        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$task_file" 2>&1 | tee -a "$log_file"
     else
-        "$CODEX_BIN" "${codex_args[@]}" - < "$task_file"
+        "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$task_file"
     fi
 
-    python3 "$UPDATE_LAST_RUN_SCRIPT" "$canonical_name"
+    python3 "$UPDATE_LAST_RUN_SCRIPT" "$canonical_name" --state-file "$LAST_RUNS_STATE_FILE"
     echo "[$(date)] Updated state/last_runs.json for $canonical_name"
 }
 
