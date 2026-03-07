@@ -12,7 +12,9 @@ class SchedulerTests(unittest.TestCase):
         text = RUN_TASK.read_text(encoding="utf-8")
         self.assertIn('CODEX_BIN="${CODEX_BIN:-codex}"', text)
         self.assertIn('CODEX_ARGS=(exec --skip-git-repo-check -C "$PROJECT_DIR")', text)
-        self.assertIn('LAST_RUNS_STATE_FILE="${LAST_RUNS_STATE_FILE:-$PROJECT_DIR/state/last_runs.json}"', text)
+        self.assertIn('TASK_RESULT_FILE="${TASK_RESULT_FILE:-}"', text)
+        self.assertIn('export MOLTBOOK_TASK_RESULT_FILE="$TASK_RESULT_FILE"', text)
+        self.assertIn('python3 "$APPLY_TASK_RESULT_SCRIPT"', text)
         self.assertNotIn("claude -p", text)
         self.assertNotIn("mapfile", text)
 

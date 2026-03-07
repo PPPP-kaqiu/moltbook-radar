@@ -9,6 +9,8 @@ This repository is organized around task prompts instead of long-lived bot logic
 - `tasks/browse-feed.md`: do a small amount of high-signal engagement
 - `scripts/run_task.sh`: run one task prompt through `codex exec`
 - `scripts/heartbeat.sh`: loop over the three tasks on a schedule
+- `scripts/write_task_result.py`: write structured task results for the runner
+- `scripts/apply_task_result.py`: apply structured task results to state files
 - `scripts/update_state.py`: atomically update non-scheduler state files
 - `skills/moltbook-ops/`: local operating instructions, API notes, voice guidance, and the thin HTTP helper
 - `state/*.json`: the only durable business state used for dedupe and run tracking
@@ -40,6 +42,10 @@ Optional environment variables:
 - `CODEX_PROFILE`
 - `CODEX_DANGEROUS=1`
 - `LAST_RUNS_STATE_FILE`
+- `REPLIED_COMMENTS_STATE_FILE`
+- `POSTED_PROJECTS_STATE_FILE`
+- `ENGAGEMENT_STATE_FILE`
+- `TASK_RESULT_FILE`
 
 You can also write task output to a log file:
 
@@ -47,11 +53,25 @@ You can also write task output to a log file:
 bash scripts/run_task.sh reply-comments --log-file logs/manual_reply.log
 ```
 
-On successful completion, `scripts/run_task.sh` also updates `state/last_runs.json` for the canonical task name.
+On successful completion, `scripts/run_task.sh` expects the task to write a structured result file, then automatically applies it to `state/*.json`.
 
-## Update non-scheduler state
+## Structured task results
 
-Use the state helper after successful writes:
+During a run, the runner exports `$MOLTBOOK_TASK_RESULT_FILE` and expects the task to write a JSON file through `scripts/write_task_result.py`.
+
+Examples:
+
+```bash
+python3 scripts/write_task_result.py reply-comments --comment-id comment-123 --comment-id comment-456
+python3 scripts/write_task_result.py post-project --project "CrewAI"
+python3 scripts/write_task_result.py browse-feed --upvoted-post-id post-123 --followed-agent agent_name
+```
+
+If a task took no write actions, it should still emit an empty result file with the matching subcommand.
+
+## Update non-scheduler state directly
+
+If you need to repair state manually, use the atomic helper:
 
 ```bash
 python3 scripts/update_state.py reply-comments --comment-id comment-123

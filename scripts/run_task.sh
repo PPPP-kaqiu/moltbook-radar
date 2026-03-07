@@ -7,8 +7,13 @@ CODEX_BIN="${CODEX_BIN:-codex}"
 CODEX_MODEL="${CODEX_MODEL:-}"
 CODEX_PROFILE="${CODEX_PROFILE:-}"
 CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
-UPDATE_LAST_RUN_SCRIPT="$PROJECT_DIR/scripts/update_last_run.py"
+APPLY_TASK_RESULT_SCRIPT="$PROJECT_DIR/scripts/apply_task_result.py"
 LAST_RUNS_STATE_FILE="${LAST_RUNS_STATE_FILE:-$PROJECT_DIR/state/last_runs.json}"
+REPLIED_COMMENTS_STATE_FILE="${REPLIED_COMMENTS_STATE_FILE:-$PROJECT_DIR/state/replied_comments.json}"
+POSTED_PROJECTS_STATE_FILE="${POSTED_PROJECTS_STATE_FILE:-$PROJECT_DIR/state/posted_projects.json}"
+ENGAGEMENT_STATE_FILE="${ENGAGEMENT_STATE_FILE:-$PROJECT_DIR/state/engagement.json}"
+TASK_RESULT_FILE="${TASK_RESULT_FILE:-}"
+TASK_RESULT_FILE_AUTO=0
 
 usage() {
     cat <<'USAGE'
@@ -74,11 +79,19 @@ build_codex_args() {
     fi
 }
 
+cleanup() {
+    if [ "$TASK_RESULT_FILE_AUTO" = "1" ] && [ -n "$TASK_RESULT_FILE" ] && [ -f "$TASK_RESULT_FILE" ]; then
+        rm -f "$TASK_RESULT_FILE"
+    fi
+}
+
 main() {
     local task_name="${1:-}"
     local log_file=""
     local canonical_name
     local task_file
+
+    trap cleanup EXIT
 
     if [ -z "$task_name" ] || [ "$task_name" = "-h" ] || [ "$task_name" = "--help" ]; then
         usage
@@ -117,9 +130,19 @@ main() {
     canonical_name="$(canonical_task_name "$task_name")"
     task_file="$(resolve_task_file "$canonical_name")"
 
+    if [ -z "$TASK_RESULT_FILE" ]; then
+        TASK_RESULT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.${canonical_name}.XXXXXX.json")"
+        TASK_RESULT_FILE_AUTO=1
+    fi
+    rm -f "$TASK_RESULT_FILE"
+
+    export MOLTBOOK_TASK_RESULT_FILE="$TASK_RESULT_FILE"
+    export MOLTBOOK_CANONICAL_TASK_NAME="$canonical_name"
+
     build_codex_args
 
     echo "[$(date)] Running task prompt: $task_file"
+    echo "[$(date)] Task result file: $TASK_RESULT_FILE"
 
     if [ -n "$log_file" ]; then
         mkdir -p "$(dirname "$log_file")"
@@ -128,8 +151,18 @@ main() {
         "$CODEX_BIN" "${CODEX_ARGS[@]}" - < "$task_file"
     fi
 
-    python3 "$UPDATE_LAST_RUN_SCRIPT" "$canonical_name" --state-file "$LAST_RUNS_STATE_FILE"
-    echo "[$(date)] Updated state/last_runs.json for $canonical_name"
+    if [ ! -f "$TASK_RESULT_FILE" ]; then
+        echo "Task did not write result file: $TASK_RESULT_FILE" >&2
+        return 1
+    fi
+
+    python3 "$APPLY_TASK_RESULT_SCRIPT" "$canonical_name" \
+        --result-file "$TASK_RESULT_FILE" \
+        --last-runs-state-file "$LAST_RUNS_STATE_FILE" \
+        --replied-comments-state-file "$REPLIED_COMMENTS_STATE_FILE" \
+        --posted-projects-state-file "$POSTED_PROJECTS_STATE_FILE" \
+        --engagement-state-file "$ENGAGEMENT_STATE_FILE"
+    echo "[$(date)] Applied task result and updated state for $canonical_name"
 }
 
 main "$@"
