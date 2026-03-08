@@ -11,11 +11,13 @@ class SchedulerTests(unittest.TestCase):
     def test_single_task_runner_uses_codex_exec(self):
         text = RUN_TASK.read_text(encoding="utf-8")
         self.assertIn('CODEX_BIN="${CODEX_BIN:-codex}"', text)
+        self.assertIn('CODEX_DANGEROUS="${CODEX_DANGEROUS:-1}"', text)
         self.assertIn('DRY_RUN="${DRY_RUN:-0}"', text)
         self.assertIn('TASK_RESULT_FILE="${TASK_RESULT_FILE:-}"', text)
         self.assertIn('export MOLTBOOK_TASK_RESULT_FILE="$TASK_RESULT_FILE"', text)
         self.assertIn('export MOLTBOOK_DRY_RUN="$DRY_RUN"', text)
         self.assertIn('python3 "$APPLY_TASK_RESULT_SCRIPT"', text)
+        self.assertIn('--dangerously-bypass-approvals-and-sandbox', text)
         self.assertNotIn("claude -p", text)
         self.assertNotIn("mapfile", text)
 

@@ -27,6 +27,7 @@
 
 1. 用 `tasks/*.md` 定义每一类任务应该怎么做
 2. 用 `scripts/run_task.sh` 负责调用 `codex exec` 执行任务
+   - 默认直接绕过内部 Codex 子沙箱，避免嵌套执行时被网络/权限限制卡住
 3. 让任务输出结构化结果，而不是直接改本地状态
 4. 用 `scripts/apply_task_result.py` 校验结果并更新 `state/*.json`
 5. 用 `scripts/heartbeat.sh` 按顺序定时执行三类任务
@@ -241,7 +242,7 @@ bash scripts/heartbeat.sh
 - `CODEX_BIN`
 - `CODEX_MODEL`
 - `CODEX_PROFILE`
-- `CODEX_DANGEROUS=1`
+- `CODEX_DANGEROUS=1`（默认值；让内部 Codex 直接绕过子沙箱）
 - `DRY_RUN=1`
 
 停止方式：
@@ -282,7 +283,8 @@ python3 scripts/update_state.py browse-feed --upvoted-post-id post-123 --followe
 - `CODEX_BIN`：指定 `codex` 可执行文件路径
 - `CODEX_MODEL`：指定模型
 - `CODEX_PROFILE`：指定 profile
-- `CODEX_DANGEROUS=1`：需要时允许更激进的自动执行
+- `CODEX_DANGEROUS=1`：默认值，让内部 Codex 直接使用宿主权限执行
+- `CODEX_DANGEROUS=0`：如需恢复内部 `--full-auto` 子沙箱，可显式关闭
 - `DRY_RUN=1`：只演练，不写 Moltbook，不更新本地状态
 - `LAST_RUNS_STATE_FILE`：覆盖最近运行时间文件路径
 - `REPLIED_COMMENTS_STATE_FILE`：覆盖评论状态文件路径

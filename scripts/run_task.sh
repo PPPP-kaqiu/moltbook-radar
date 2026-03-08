@@ -6,7 +6,7 @@ TASK_DIR="$PROJECT_DIR/tasks"
 CODEX_BIN="${CODEX_BIN:-codex}"
 CODEX_MODEL="${CODEX_MODEL:-}"
 CODEX_PROFILE="${CODEX_PROFILE:-}"
-CODEX_DANGEROUS="${CODEX_DANGEROUS:-0}"
+CODEX_DANGEROUS="${CODEX_DANGEROUS:-1}"
 DRY_RUN="${DRY_RUN:-0}"
 PROMPT_RENDER_SCRIPT="$PROJECT_DIR/scripts/render_task_prompt.py"
 APPLY_TASK_RESULT_SCRIPT="$PROJECT_DIR/scripts/apply_task_result.py"
@@ -76,10 +76,10 @@ build_codex_args() {
 
     if [ -n "$CODEX_PROFILE" ]; then
         CODEX_ARGS+=(--profile "$CODEX_PROFILE")
-    elif [ "$CODEX_DANGEROUS" = "1" ]; then
-        CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
-    else
+    elif [ "$CODEX_DANGEROUS" = "0" ]; then
         CODEX_ARGS+=(--full-auto)
+    else
+        CODEX_ARGS+=(--dangerously-bypass-approvals-and-sandbox)
     fi
 }
 
@@ -161,6 +161,11 @@ main() {
     echo "[$(date)] Task prompt source: $task_file"
     echo "[$(date)] Rendered task prompt: $TASK_PROMPT_FILE"
     echo "[$(date)] Task result file: $TASK_RESULT_FILE"
+    if [ "$CODEX_DANGEROUS" = "0" ]; then
+        echo "[$(date)] Codex child mode: sandboxed (--full-auto)"
+    else
+        echo "[$(date)] Codex child mode: host-access (--dangerously-bypass-approvals-and-sandbox)"
+    fi
     if [ "$DRY_RUN" = "1" ]; then
         echo "[$(date)] DRY_RUN enabled: task must not perform Moltbook writes"
     fi

@@ -3,6 +3,7 @@
     "OpenClaw",
     "LangChain",
     "AutoGPT",
-    "MetaGPT"
+    "MetaGPT",
+    "Qdrant"
   ]
 }
