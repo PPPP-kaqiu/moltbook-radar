@@ -1,9 +1,0 @@
-{
-  "projects": [
-    "OpenClaw",
-    "LangChain",
-    "AutoGPT",
-    "MetaGPT",
-    "Qdrant"
-  ]
-}

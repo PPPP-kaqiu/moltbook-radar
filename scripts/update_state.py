@@ -12,12 +12,29 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+DEFAULT_STATE_BY_NAME = {
+    "replied_comments.json": {"comment_ids": []},
+    "posted_projects.json": {"projects": []},
+    "engagement.json": {"upvoted_post_ids": [], "followed_agents": []},
+}
+
+
+def default_state(path: Path) -> dict:
+    data = DEFAULT_STATE_BY_NAME.get(path.name)
+    if data is None:
+        return {}
+    return json.loads(json.dumps(data))
+
+
 def load_json(path: Path) -> dict:
+    if not path.exists():
+        return default_state(path)
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
 
 
 def write_json_atomic(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         "w",
         encoding="utf-8",

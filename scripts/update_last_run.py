@@ -16,12 +16,15 @@ def default_timestamp() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def update_last_run(state_file: Path, task_name: str, timestamp: str) -> None:
+def load_state(state_file: Path) -> dict:
+    if not state_file.exists():
+        return {}
     with state_file.open(encoding="utf-8") as handle:
-        data = json.load(handle)
+        return json.load(handle)
 
-    data[canonical_task_name(task_name)] = timestamp
 
+def write_state(state_file: Path, data: dict) -> None:
+    state_file.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         "w",
         encoding="utf-8",
@@ -33,6 +36,12 @@ def update_last_run(state_file: Path, task_name: str, timestamp: str) -> None:
         temp_path = Path(handle.name)
 
     temp_path.replace(state_file)
+
+
+def update_last_run(state_file: Path, task_name: str, timestamp: str) -> None:
+    data = load_state(state_file)
+    data[canonical_task_name(task_name)] = timestamp
+    write_state(state_file, data)
 
 
 def parse_args() -> argparse.Namespace:

@@ -2,7 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .claude/
-state/heartbeat.stop
-state/heartbeat.lock/
 credentials.json
-state/logs/
+state/*
+!state/.gitkeep

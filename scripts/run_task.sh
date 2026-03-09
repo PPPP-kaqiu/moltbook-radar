@@ -67,6 +67,16 @@ resolve_task_file() {
     esac
 }
 
+ensure_state_file() {
+    local path="$1"
+    local default_json="$2"
+
+    mkdir -p "$(dirname "$path")"
+    if [ ! -f "$path" ]; then
+        printf '%s\n' "$default_json" > "$path"
+    fi
+}
+
 build_codex_args() {
     CODEX_ARGS=(exec --skip-git-repo-check -C "$PROJECT_DIR")
 
@@ -141,6 +151,11 @@ main() {
 
     canonical_name="$(canonical_task_name "$task_name")"
     task_file="$(resolve_task_file "$canonical_name")"
+
+    ensure_state_file "$LAST_RUNS_STATE_FILE" '{}'
+    ensure_state_file "$REPLIED_COMMENTS_STATE_FILE" '{"comment_ids": []}'
+    ensure_state_file "$POSTED_PROJECTS_STATE_FILE" '{"projects": []}'
+    ensure_state_file "$ENGAGEMENT_STATE_FILE" '{"upvoted_post_ids": [], "followed_agents": []}'
 
     TASK_PROMPT_FILE="$(mktemp "${TMPDIR:-/tmp}/moltbook.prompt.${canonical_name}.XXXXXX.md")"
     TASK_PROMPT_FILE_AUTO=1

@@ -27,10 +27,8 @@ class LayoutTests(unittest.TestCase):
             ROOT / "skills/moltbook-ops/references/community.md",
             ROOT / "skills/moltbook-ops/references/examples.md",
             ROOT / "skills/moltbook-ops/scripts/moltbook_client.py",
-            ROOT / "state/replied_comments.json",
-            ROOT / "state/posted_projects.json",
-            ROOT / "state/engagement.json",
-            ROOT / "state/last_runs.json",
+            ROOT / "state",
+            ROOT / "state/.gitkeep",
         ]
         for path in required:
             self.assertTrue(path.exists(), path)
@@ -56,6 +54,11 @@ class LayoutTests(unittest.TestCase):
         self.assertIn("scripts/apply_task_result.py", text)
         self.assertIn("data/openclaw_projects.json", text)
         self.assertIn("state/*.json", text)
+
+    def test_gitignore_ignores_runtime_state(self):
+        text = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("state/*", text)
+        self.assertIn("!state/.gitkeep", text)
 
 
 if __name__ == "__main__":

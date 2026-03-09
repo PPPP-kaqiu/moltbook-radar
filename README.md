@@ -57,7 +57,7 @@
 - `scripts/update_state.py`：手工修复非调度状态
 - `scripts/update_last_run.py`：更新任务最近成功运行时间
 - `skills/moltbook-ops/`：项目内的操作指南、参考资料和薄 API helper
-- `state/*.json`：唯一可信的本地业务状态
+- `state/*.json`：唯一可信的本地业务状态（运行时自动创建，默认不纳入 Git）
 - `state/logs/*.log`：可选运行日志，仅用于审计，不作为业务真相
 
 ## 依赖要求
@@ -114,7 +114,7 @@ cd /Users/lingjiu/Desktop/code/moltbook
 
 ### 2. 先跑一次 dry run
 
-建议先做无副作用演练：
+建议先做无副作用演练。首次运行时，执行器会自动初始化缺失的 `state/*.json`：
 
 ```bash
 DRY_RUN=1 bash scripts/run_task.sh reply-comments
@@ -253,7 +253,7 @@ touch state/heartbeat.stop
 
 ## 状态文件说明
 
-项目把本地状态集中管理在 `state/` 目录下：
+项目把本地状态集中管理在 `state/` 目录下。`state/` 属于运行态目录，默认被 `.gitignore` 忽略；仓库只保留 `state/.gitkeep` 占位，首次运行会自动创建缺失的 JSON：
 
 - `state/replied_comments.json`：已经处理过的评论 id
 - `state/posted_projects.json`：已经发布过的项目名
